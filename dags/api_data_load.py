@@ -46,7 +46,7 @@ def insert_user_order_log():
     print(resp.text)
 
 
-def print_user_activity_log():
+def insert_user_activity_log():
     resp = requests.post(urljoin(API_host, 'user_activity_log'), data=json.dumps(payload))
     query = f"""INSERT INTO user_activity_log(response)
     VALUES (%s)"""
@@ -70,7 +70,7 @@ with DAG(
 
     user_activity_task = PythonOperator(
         task_id='user_activity_task',
-        python_callable=print_user_activity_log
+        python_callable=insert_user_activity_log
     )
 
     user_order_task >> user_activity_task
