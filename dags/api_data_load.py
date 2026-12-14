@@ -79,7 +79,7 @@ with DAG('api_data_load',
         task_id='user_order_task',
         python_callable=parse_user_order_log,
         provide_context=True
-    ),
+    )
     user_activity_task = PythonOperator(
         task_id='user_activity_task',
         python_callable=parse_user_activity_log,
