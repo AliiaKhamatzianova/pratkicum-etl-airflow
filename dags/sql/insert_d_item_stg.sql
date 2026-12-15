@@ -4,7 +4,7 @@ WITH
              uol.item_id,
              uol.item_name
          FROM public.user_order_log uol
-         WHERE uol.date_time::date = '{{ds}}'::date
+         WHERE uol.date_time::date = '{{ ds }}'::date
          ORDER BY uol.item_id, uol.date_time DESC
 )
 INSERT INTO public.d_item_stg (id, item_id, item_name)
@@ -14,6 +14,6 @@ SELECT dim.id,
 FROM api_data uol
 LEFT JOIN public.d_item dim 
        ON dim.item_id = uol.item_id 
-      AND '{{ds}}'::date BETWEEN dim.start_date AND dim.end_date
+      AND '{{ ds }}'::date BETWEEN dim.start_date AND dim.end_date
 WHERE (uol.item_name != dim.item_name AND dim.end_date='9999-12-31'::date)
    OR dim.item_id IS NULL;

@@ -8,7 +8,7 @@ SELECT DISTINCT ON (ual.uniq_id)
 FROM public.user_activity_log ual
 JOIN public.d_customer cus 
   ON cus.customer_id = ual.customer_id 
- AND '{{ds}}'::date BETWEEN cus.start_date AND cus.end_date
-WHERE ual.date_time::date = '{{ds}}'::date
+ AND '{{ ds }}'::date BETWEEN cus.start_date AND cus.end_date
+WHERE ual.date_time::date = '{{ ds }}'::date
 ORDER BY ual.uniq_id, ual.date_time DESC
 ON CONFLICT (activity_id) DO NOTHING;
