@@ -29,12 +29,9 @@ def get_insert_user_order_log(**kwargs):
 
 
 def get_insert_user_activity_log(**kwargs):
-    postgres_hook = BaseHook.get_connection('conn_pg')
-    ds = kwargs['ds']
-    payload = {'limit': '20000000', 'filter': {'date': ds}}
-    resp = requests.post(urljoin(API_host, 'user_activity_log'), data=json.dumps(payload))
-    resp.raise_for_status()
-    data = resp.json()
+    task_instance = kwargs['ti']
+    data = task_instance.xcom_pull(task_ids='activity_log_query')
+    data = json.loads(data)
     query = f"""INSERT INTO public.user_activity_log(ID, uniq_id, date_time, action_id, customer_id, quantity)
     VALUES (%(id)s, %(uniq_id)s, %(date_time)s, %(action_id)s, %(customer_id)s, %(quantity)s);"""
     
