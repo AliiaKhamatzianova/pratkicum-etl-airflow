@@ -78,6 +78,15 @@ with DAG('api_data_load',
                             provide_context=True,
                             op_kwargs={'query': d_item_query})
 
+    clean_f_order = PythonOperator(
+                            task_id='clean_f_order',
+                            python_callable=execute_postgres_query,
+                            provide_context=True,
+                            op_kwargs={'query': """
+                                                    DELETE FROM public.f_order
+                                                    WHERE create_date::date='{{ ds }}'"""},
+        )
+
     f_order = PythonOperator(task_id='load_f_order',
                              python_callable=execute_postgres_query,
                              provide_context=True,
@@ -94,5 +103,5 @@ with DAG('api_data_load',
                                      op_kwargs={'query': customer_report_query})
 
     (clean_order_log >> order_log >> clean_activity_log >> activity_log >> d_customer_stg >>
-     d_customer >> d_city_stg >> d_city >> d_item_stg >> d_item >>
+     d_customer >> d_city_stg >> d_city >> d_item_stg >> d_item >> clean_f_order >>
      f_order >> f_activity >> customer_report)
