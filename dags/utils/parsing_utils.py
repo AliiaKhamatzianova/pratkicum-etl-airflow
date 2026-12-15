@@ -1,38 +1,36 @@
 import json
-from urllib.parse import urljoin
 
 import psycopg
-import requests
+from airflow.models import Variable
 from data_models.user_activity_log_model import UserActivityModel
 from data_models.user_order_log_model import UserOrderModel
-from airflow.models import Variable
-from airflow.hooks.base import BaseHook
 from utils.postgres_utils import pg_connect
 
 
 API_host = Variable.get('API_host')
 
+
 def get_insert_user_order_log(**kwargs):
     task_instance = kwargs['ti']
     data = task_instance.xcom_pull(task_ids='order_log_query')
     data = json.loads(data)
-    query = f'''INSERT INTO public.user_order_log(ID, uniq_id, date_time, city_id, city_name, customer_id, first_name, last_name, item_id, item_name, quantity, payment_amount)
-    VALUES (%(id)s, %(uniq_id)s, %(date_time)s, %(city_id)s, %(city_name)s, %(customer_id)s, %(first_name)s, %(last_name)s, %(item_id)s, %(item_name)s, %(quantity)s, %(payment_amount)s);'''
-    with psycopg.connect(
-            **pg_connect()
-    ) as conn:
+    query = """INSERT INTO public.user_order_log(ID, uniq_id, date_time, city_id, city_name, customer_id, first_name, last_name, item_id, item_name, quantity, payment_amount)
+    VALUES (%(id)s, %(uniq_id)s, %(date_time)s, %(city_id)s, %(city_name)s, %(customer_id)s, %(first_name)s, %(last_name)s, %(item_id)s, %(item_name)s, %(quantity)s, %(payment_amount)s);"""
+    
+    with psycopg.connect(**pg_connect()) as conn:
         with conn.cursor() as cur:
-          for row in data:
-            respmodel = UserOrderModel(**row)
-            print(respmodel.model_dump())
-            cur.execute(query, respmodel.model_dump())
+            for row in data:
+                respmodel = UserOrderModel(**row)
+                print(respmodel.model_dump())
+                cur.execute(query, respmodel.model_dump())
+            conn.commit()  
 
 
 def get_insert_user_activity_log(**kwargs):
     task_instance = kwargs['ti']
     data = task_instance.xcom_pull(task_ids='activity_log_query')
     data = json.loads(data)
-    query = f"""INSERT INTO public.user_activity_log(ID, uniq_id, date_time, action_id, customer_id, quantity)
+    query = """INSERT INTO public.user_activity_log(ID, uniq_id, date_time, action_id, customer_id, quantity)
     VALUES (%(id)s, %(uniq_id)s, %(date_time)s, %(action_id)s, %(customer_id)s, %(quantity)s);"""
     
     with psycopg.connect(**pg_connect()) as conn:
@@ -41,4 +39,4 @@ def get_insert_user_activity_log(**kwargs):
                 respmodel = UserActivityModel(**row)
                 print(respmodel.model_dump())
                 cur.execute(query, respmodel.model_dump())
-            conn.commit() 
+            conn.commit()
