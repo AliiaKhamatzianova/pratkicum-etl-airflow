@@ -2,14 +2,11 @@ from datetime import datetime, timedelta
 
 from airflow import DAG
 from airflow.operators.python import PythonOperator
-from sql.queries import d_customer_query, d_customer_query_stg, d_item_stg_query, d_item_query, d_city_stg_query, \
-    d_city_query, f_order_query, f_activity_query, customer_report_query
+from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 from utils.parsing_utils import get_insert_user_activity_log, get_insert_user_order_log
-from utils.postgres_utils import execute_postgres_query
 
 default_args = {
     'owner': 'airflow',
-    'concurrency': 1,
     'retries': 3,
     'retry_delay': timedelta(seconds=10),
 }
@@ -20,122 +17,115 @@ with DAG('api_data_load',
          schedule_interval='@daily',
          catchup=True,
          max_active_runs=1) as dag:
-
-    clean_order_log = PythonOperator(
+    
+    clean_order_log = SQLExecuteQueryOperator(
         task_id='clean_order_log',
-        python_callable=execute_postgres_query,
-        provide_context=True,
-        op_kwargs={'query': """
-                                DELETE FROM public.user_order_log
-                                WHERE date_time::date='{{ ds }}'"""},  # новый оператор с запросом
+        conn_id='conn_pg',
+        sql="DELETE FROM public.user_order_log WHERE date_time::date='{{ ds }}'"
     )
-    order_log = PythonOperator(task_id='order_log',
-                               python_callable=get_insert_user_order_log,
-                               provide_context=True)
 
-    clean_activity_log =  PythonOperator(
+    order_log = PythonOperator(
+        task_id='order_log',
+        python_callable=get_insert_user_order_log,
+    )
+
+    clean_activity_log = SQLExecuteQueryOperator(
         task_id='clean_activity_log',
-        python_callable=execute_postgres_query,
-        provide_context=True,
-        op_kwargs={'query': """
-                                DELETE FROM public.user_activity_log
-                                WHERE date_time::date='{{ ds }}'"""},  # новый оператор с запросом
+        conn_id='conn_pg',
+        sql="DELETE FROM public.user_activity_log WHERE date_time::date='{{ ds }}'"
     )
-    activity_log = PythonOperator(task_id='activity_log',
-                                  python_callable=get_insert_user_activity_log,
-                                  provide_context=True)
 
-    clean_d_customer_stg = PythonOperator(
+    activity_log = PythonOperator(
+        task_id='activity_log',
+        python_callable=get_insert_user_activity_log,
+    )
+
+    clean_d_customer_stg = SQLExecuteQueryOperator(
         task_id='clean_d_customer_stg',
-        python_callable=execute_postgres_query,
-        provide_context=True,
-        op_kwargs={'query': """
-                                TRUNCATE d_customer_stg"""},  # очистка стг таблицы
-        )
+        conn_id='conn_pg',
+        sql="TRUNCATE d_customer_stg"
+    )
 
-    d_customer_stg = PythonOperator(task_id='d_customer_stg',
-                                    python_callable=execute_postgres_query,
-                                    provide_context=True,
-                                    op_kwargs={'query': d_customer_query_stg},  # новый оператор с запросом
-                                    )
+    d_customer_stg = SQLExecuteQueryOperator(
+        task_id='d_customer_stg',
+        conn_id='conn_pg',
+        sql="sql/insert_d_customer_stg.sql"
+    )
 
-    d_customer = PythonOperator(task_id='load_d_customer',
-                                python_callable=execute_postgres_query,
-                                provide_context=True,
-                                op_kwargs={'query': d_customer_query})
+    d_customer = SQLExecuteQueryOperator(
+        task_id='load_d_customer',
+        conn_id='conn_pg',
+        sql="sql/insert_d_customer.sql"
+    )
 
-    clean_d_city_stg = PythonOperator(
+    clean_d_city_stg = SQLExecuteQueryOperator(
         task_id='clean_d_city_stg',
-        python_callable=execute_postgres_query,
-        provide_context=True,
-        op_kwargs={'query': """
-                                TRUNCATE d_city_stg"""},  # очистка стг таблицы
+        conn_id='conn_pg',
+        sql="TRUNCATE d_city_stg"
     )
 
-    d_city_stg = PythonOperator(task_id='d_city_stg',
-                                python_callable=execute_postgres_query,
-                                provide_context=True,
-                                op_kwargs={'query': d_city_stg_query},  # новый оператор с запросом
-                                )
+    d_city_stg = SQLExecuteQueryOperator(
+        task_id='d_city_stg',
+        conn_id='conn_pg',
+        sql="sql/insert_d_city_stg.sql"
+    )
 
-    d_city = PythonOperator(task_id='load_d_city',
-                            python_callable=execute_postgres_query,
-                            provide_context=True,
-                            op_kwargs={'query': d_city_query})
+    d_city = SQLExecuteQueryOperator(
+        task_id='load_d_city',
+        conn_id='conn_pg',
+        sql="sql/insert_d_city.sql"
+    )
 
-    clean_d_item_stg =  PythonOperator(
+    clean_d_item_stg = SQLExecuteQueryOperator(
         task_id='clean_d_item_stg',
-        python_callable=execute_postgres_query,
-        provide_context=True,
-        op_kwargs={'query': """
-                                TRUNCATE d_item_stg"""},  # очистка стг таблицы
+        conn_id='conn_pg',
+        sql="TRUNCATE d_item_stg"
     )
 
-    d_item_stg = PythonOperator(task_id='d_item_stg',
-                                python_callable=execute_postgres_query,
-                                provide_context=True,
-                                op_kwargs={'query': d_item_stg_query},  # новый оператор с запросом
-                                )
+    d_item_stg = SQLExecuteQueryOperator(
+        task_id='d_item_stg',
+        conn_id='conn_pg',
+        sql="sql/insert_d_item_stg.sql"
+    )
 
-    d_item = PythonOperator(task_id='load_d_item',
-                            python_callable=execute_postgres_query,
-                            provide_context=True,
-                            op_kwargs={'query': d_item_query})
+    d_item = SQLExecuteQueryOperator(
+        task_id='load_d_item',
+        conn_id='conn_pg',
+        sql="sql/insert_d_item.sql"
+    )
 
-    clean_f_order = PythonOperator(
-                            task_id='clean_f_order',
-                            python_callable=execute_postgres_query,
-                            provide_context=True,
-                            op_kwargs={'query': """
-                                                    DELETE FROM public.f_order
-                                                    WHERE create_date::date='{{ ds }}'"""},
-        )
+    clean_f_order = SQLExecuteQueryOperator(
+        task_id='clean_f_order',
+        conn_id='conn_pg',
+        sql="DELETE FROM public.f_order WHERE create_date::date='{{ ds }}'"
+    )
 
-    f_order = PythonOperator(task_id='load_f_order',
-                             python_callable=execute_postgres_query,
-                             provide_context=True,
-                             op_kwargs={'query': f_order_query})
+    f_order = SQLExecuteQueryOperator(
+        task_id='load_f_order',
+        conn_id='conn_pg',
+        sql='sql/insert_f_order.sql'
+    )
 
-    clean_f_activity =  PythonOperator(
-                            task_id='clean_f_activity',
-                            python_callable=execute_postgres_query,
-                            provide_context=True,
-                            op_kwargs={'query': """
-                                                    DELETE FROM public.f_activity
-                                                    WHERE create_date::date='{{ ds }}'"""},
-        )
+    clean_f_activity = SQLExecuteQueryOperator(
+        task_id='clean_f_activity',
+        conn_id='conn_pg',
+        sql="DELETE FROM public.f_activity WHERE create_date::date='{{ ds }}'"
+    )
 
-    f_activity = PythonOperator(task_id='load_f_activity',
-                                python_callable=execute_postgres_query,
-                                provide_context=True,
-                                op_kwargs={'query': f_activity_query})
+    f_activity = SQLExecuteQueryOperator(
+        task_id='load_f_activity',
+        conn_id='conn_pg',
+        sql='sql/insert_f_activity.sql'
+    )
 
-    customer_report = PythonOperator(task_id='load_customer_report',
-                                     python_callable=execute_postgres_query,
-                                     provide_context=True,
-                                     op_kwargs={'query': customer_report_query})
+    customer_report = SQLExecuteQueryOperator(
+        task_id='load_customer_report',
+        conn_id='conn_pg',
+        sql='sql/insert_customer_report.sql'
+    )
 
-    (clean_order_log >> order_log >> clean_activity_log >> activity_log >> 
+    (clean_order_log >> order_log >> clean_activity_log >> activity_log >>
      clean_d_customer_stg >> d_customer_stg >> d_customer >>
-     clean_d_city_stg >> d_city_stg >> d_city >> clean_d_item_stg >> d_item_stg >> d_item >>
-     clean_f_order >> f_order >> f_activity >> customer_report)
+     clean_d_city_stg >> d_city_stg >> d_city >>
+     clean_d_item_stg >> d_item_stg >> d_item >>
+     clean_f_order >> f_order >> clean_f_activity >> f_activity >> customer_report)
