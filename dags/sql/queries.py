@@ -19,14 +19,14 @@ COMMIT TRANSACTION;
 """
 
 d_customer_query_stg = """
-WITH 
+WITH
      api_data AS (
          SELECT DISTINCT ON (uol.customer_id)
              uol.customer_id,
              uol.first_name,
              uol.last_name
          FROM public.user_order_log uol
-         WHERE uol.date_time::date = '{{ds}}'::date
+         WHERE uol.date_time::date = '{{ ds }}'::date
          ORDER BY uol.customer_id, uol.date_time DESC
 )
 INSERT INTO public.d_customer_stg (id, customer_id, first_name, last_name)
@@ -37,9 +37,9 @@ SELECT dim.id,
 FROM api_data uol
 LEFT JOIN public.d_customer dim 
        ON dim.customer_id = uol.customer_id
-      AND '{{ds}}'::date BETWEEN dim.start_date AND dim.end_date
-WHERE (uol.first_name != dim.first_name
-    OR uol.last_name != dim.last_name)
+      AND '{{ ds }}'::date BETWEEN dim.start_date AND dim.end_date
+WHERE ((uol.first_name != dim.first_name
+    OR uol.last_name != dim.last_name) AND dim.end_date='9999-12-31'::date)
    OR dim.customer_id IS NULL;
 """
 
@@ -61,7 +61,7 @@ FROM api_data uol
 LEFT JOIN public.d_item dim 
        ON dim.item_id = uol.item_id 
       AND '{{ds}}'::date BETWEEN dim.start_date AND dim.end_date
-WHERE uol.item_name != dim.item_name 
+WHERE (uol.item_name != dim.item_name AND dim.end_date='9999-12-31'::date)
    OR dim.item_id IS NULL;
 """
 
@@ -85,13 +85,13 @@ COMMIT TRANSACTION;
 """
 
 d_city_stg_query = """
-WITH 
+WITH
      api_data AS (
          SELECT DISTINCT ON (uol.city_id)
              uol.city_id,
              uol.city_name
          FROM public.user_order_log uol
-         WHERE uol.date_time::date = '{{ds}}'::date
+         WHERE uol.date_time::date = '{{ ds }}'::date
          ORDER BY uol.city_id, uol.date_time DESC
 )
 INSERT INTO public.d_city_stg (id, city_id, city_name)
@@ -101,8 +101,8 @@ SELECT dim.id,
 FROM api_data uol
 LEFT JOIN public.d_city dim 
        ON dim.city_id = uol.city_id
-      AND '{{ds}}'::date BETWEEN dim.start_date AND dim.end_date
-WHERE uol.city_name != dim.city_name 
+      AND '{{ ds }}'::date BETWEEN dim.start_date AND dim.end_date
+WHERE (uol.city_name != dim.city_name AND dim.end_date='9999-12-31'::date)
    OR dim.city_id IS NULL;
 """
 
@@ -127,36 +127,44 @@ COMMIT TRANSACTION;
 
 f_order_query = """
 INSERT INTO public.f_order (order_id, create_date, customer_id, city_id, item_id, quantity, payment_amount)
-SELECT  DISTINCT ON (uniq_id)
-       uniq_id         AS order_id,
-       date_time::date AS create_date,
-       cus.id      AS customer_id,
-       c.id         AS city_id,
-       it.id        AS item_id,
-       quantity,
-       payment_amount
+SELECT DISTINCT ON (uol.uniq_id)
+       uol.uniq_id         AS order_id,
+       uol.date_time::date AS create_date,
+       cus.id              AS customer_id,
+       c.id                AS city_id,
+       it.id               AS item_id,
+       uol.quantity,
+       uol.payment_amount
 FROM public.user_order_log uol
-         JOIN public.d_city c on c.city_id = uol.city_id  and '{{ ds }}' BETWEEN c.start_date AND c.end_date
-         JOIN public.d_customer cus ON cus.customer_id = uol.customer_id and '{{ ds }}' BETWEEN cus.start_date AND cus.end_date
-         JOIN public.d_item it on it.item_id = uol.item_id  and '{{ ds }}' BETWEEN it.start_date AND it.end_date
-WHERE uol.date_time::date = '{{ ds }}'
-            ORDER BY uniq_id, date_time DESC
-on conflict(order_id) do NOTHING;
+JOIN public.d_city c 
+  ON c.city_id = uol.city_id 
+ AND '{{ ds }}'::date BETWEEN c.start_date AND c.end_date
+JOIN public.d_customer cus 
+  ON cus.customer_id = uol.customer_id 
+ AND '{{ ds }}'::date BETWEEN cus.start_date AND cus.end_date
+JOIN public.d_item it 
+  ON it.item_id = uol.item_id 
+ AND '{{ ds }}'::date BETWEEN it.start_date AND it.end_date
+WHERE uol.date_time::date = '{{ ds }}'::date
+ORDER BY uol.uniq_id, uol.date_time DESC
+ON CONFLICT (order_id) DO NOTHING;
 """
 
 f_activity_query = """
 INSERT INTO public.f_activity (activity_id, create_date, customer_id, action_id, quantity)
-SELECT DISTINCT ON (uniq_id)
-       uniq_id         AS activity_id,
-       date_time::date AS create_date,
-       cus.id      AS customer_id,
-       ual.action_id      ,
-       quantity
+SELECT DISTINCT ON (ual.uniq_id)
+       ual.uniq_id         AS activity_id,
+       ual.date_time::date AS create_date,
+       cus.id              AS customer_id,
+       ual.action_id,
+       ual.quantity
 FROM public.user_activity_log ual
-         JOIN public.d_customer cus ON cus.customer_id = ual.customer_id and '{{ds}}' BETWEEN cus.start_date AND cus.end_date
-         WHERE ual.date_time::date = '{{ds}}'
-            ORDER BY uniq_id, date_time DESC
-on conflict(activity_id) do NOTHING; 
+JOIN public.d_customer cus 
+  ON cus.customer_id = ual.customer_id 
+ AND '{{ds}}'::date BETWEEN cus.start_date AND cus.end_date
+WHERE ual.date_time::date = '{{ds}}'::date
+ORDER BY ual.uniq_id, ual.date_time DESC
+ON CONFLICT (activity_id) DO NOTHING;
 """
 
 customer_report_query = """
