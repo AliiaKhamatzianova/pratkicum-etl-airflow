@@ -13,6 +13,7 @@ from utils.postgres_utils import pg_connect
 API_host = Variable.get('API_host')
 
 def get_insert_user_order_log(**kwargs):
+    postgres_hook = BaseHook.get_connection('conn_pg')
     ds = kwargs['ds']
     payload = {'limit': '20000000', 'filter': {'date': ds}}
     resp = requests.post(urljoin(API_host, 'user_order_log'), data=json.dumps(payload))
@@ -30,6 +31,7 @@ def get_insert_user_order_log(**kwargs):
 
 
 def get_insert_user_activity_log(**kwargs):
+    postgres_hook = BaseHook.get_connection('conn_pg')
     ds = kwargs['ds']
     payload = {'limit': '20000000', 'filter': {'date': ds}}
     resp = requests.post(urljoin(API_host, 'user_activity_log'), data=json.dumps(payload))
