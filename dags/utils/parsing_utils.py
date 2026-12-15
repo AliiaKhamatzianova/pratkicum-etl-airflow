@@ -1,13 +1,9 @@
 import json
 
 import psycopg
-from airflow.models import Variable
 from data_models.user_activity_log_model import UserActivityModel
 from data_models.user_order_log_model import UserOrderModel
 from utils.postgres_utils import pg_connect
-
-
-API_host = Variable.get('API_host')
 
 
 def get_insert_user_order_log(**kwargs):
@@ -23,7 +19,7 @@ def get_insert_user_order_log(**kwargs):
                 respmodel = UserOrderModel(**row)
                 print(respmodel.model_dump())
                 cur.execute(query, respmodel.model_dump())
-            conn.commit()  
+            conn.commit()
 
 
 def get_insert_user_activity_log(**kwargs):
