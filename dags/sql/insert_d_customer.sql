@@ -1,4 +1,3 @@
-BEGIN TRANSACTION;
 
 UPDATE public.d_customer 
 SET end_date = '{{ds}}'::date - interval '1 day'
@@ -13,5 +12,3 @@ SELECT stg.customer_id,
        '{{ds}}'::date,
        '9999-12-31'::date
 FROM public.d_customer_stg stg;
-
-COMMIT TRANSACTION;
