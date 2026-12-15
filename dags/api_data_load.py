@@ -128,4 +128,4 @@ with DAG('api_data_load',
      clean_d_customer_stg >> d_customer_stg >> d_customer >>
      clean_d_city_stg >> d_city_stg >> d_city >>
      clean_d_item_stg >> d_item_stg >> d_item >>
-     clean_f_order >> f_order >> clean_f_activity >> f_activity >> customer_report)
+     clean_f_order >> f_order >> f_activity >> customer_report)
