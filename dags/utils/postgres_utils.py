@@ -1,18 +1,22 @@
 import psycopg
 
-PG_CONNECTION = {
-    'dbname': 'playground_etl_20261210_d56f8ff038',
-    'user': 'de_etl_20261210_d56f8ff038',
-    'host': 'rc1d-lrnjl47orhgcgfb9.mdb.yandexcloud.net',
-    'password': '462521cc727b438c9c5b02272eaea2e8',
-    'port': 6432
-}
+from airflow.hooks.base import BaseHook
+
+
+def pg_connect():
+    postgres_hook = BaseHook.get_connection('conn_pg')
+    return {'dbname': postgres_hook.schema,
+            'user': postgres_hook.login,
+            'host': postgres_hook.host,
+            'port': postgres_hook.port,
+            'password': postgres_hook.password}
+
 
 def execute_postgres_query(**kwargs):
     query = kwargs['query']
     params = kwargs['params']
     with psycopg.connect(
-            **PG_CONNECTION
+            **pg_connect()
     ) as conn:
         with conn.cursor() as cur:
             cur.execute(query, params)

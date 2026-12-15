@@ -5,16 +5,11 @@ import psycopg
 import requests
 from data_models.user_activity_log_model import UserActivityModel
 from data_models.user_order_log_model import UserOrderModel
+from airflow.models import Variable
+from utils.postgres_utils import pg_connect
 
-API_host = 'https://de-start-sprint-etl-airflow-api.de.education-services.ru'
 
-PG_CONNECTION = {
-    'dbname': 'playground_etl_20261210_d56f8ff038',
-    'user': 'de_etl_20261210_d56f8ff038',
-    'host': 'rc1d-lrnjl47orhgcgfb9.mdb.yandexcloud.net',
-    'password': '462521cc727b438c9c5b02272eaea2e8',
-    'port': 6432
-}
+API_host = Variable.get('API_host')
 
 def get_insert_user_order_log(**kwargs):
     ds = kwargs['ds']
