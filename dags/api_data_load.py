@@ -45,6 +45,14 @@ with DAG('api_data_load',
                                   python_callable=get_insert_user_activity_log,
                                   provide_context=True)
 
+    clean_d_customer_stg = PythonOperator(
+        task_id='clean_d_customer_stg',
+        python_callable=execute_postgres_query,
+        provide_context=True,
+        op_kwargs={'query': """
+                                TRUNCATE d_customer_stg"""},  # очистка стг таблицы
+        )
+
     d_customer_stg = PythonOperator(task_id='d_customer_stg',
                                     python_callable=execute_postgres_query,
                                     provide_context=True,
@@ -56,6 +64,14 @@ with DAG('api_data_load',
                                 provide_context=True,
                                 op_kwargs={'query': d_customer_query})
 
+    clean_d_city_stg = PythonOperator(
+        task_id='clean_d_city_stg',
+        python_callable=execute_postgres_query,
+        provide_context=True,
+        op_kwargs={'query': """
+                                TRUNCATE d_city_stg"""},  # очистка стг таблицы
+    )
+
     d_city_stg = PythonOperator(task_id='d_city_stg',
                                 python_callable=execute_postgres_query,
                                 provide_context=True,
@@ -66,6 +82,14 @@ with DAG('api_data_load',
                             python_callable=execute_postgres_query,
                             provide_context=True,
                             op_kwargs={'query': d_city_query})
+
+    clean_d_item_stg =  PythonOperator(
+        task_id='clean_d_item_stg',
+        python_callable=execute_postgres_query,
+        provide_context=True,
+        op_kwargs={'query': """
+                                TRUNCATE d_item_stg"""},  # очистка стг таблицы
+    )
 
     d_item_stg = PythonOperator(task_id='d_item_stg',
                                 python_callable=execute_postgres_query,
@@ -111,6 +135,7 @@ with DAG('api_data_load',
                                      provide_context=True,
                                      op_kwargs={'query': customer_report_query})
 
-    (clean_order_log >> order_log >> clean_activity_log >> activity_log >> d_customer_stg >>
-     d_customer >> d_city_stg >> d_city >> d_item_stg >> d_item >> clean_f_order >>
-     f_order >> clean_f_activity >> f_activity >> customer_report)
+    (clean_order_log >> order_log >> clean_activity_log >> activity_log >> 
+     clean_d_customer_stg >> d_customer_stg >> d_customer >>
+     clean_d_city_stg >> d_city_stg >> d_city >> clean_d_item_stg >> d_item_stg >> d_item >>
+     clean_f_order >> f_order >> f_activity >> customer_report)
