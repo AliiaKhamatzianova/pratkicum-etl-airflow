@@ -1,8 +1,10 @@
+import json
 from datetime import datetime, timedelta
 
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+from airflow.providers.http.operators.http import HttpOperator
 from utils.parsing_utils import get_insert_user_activity_log, get_insert_user_order_log
 
 default_args = {
@@ -21,29 +23,48 @@ with DAG('api_data_load',
     clean_order_log = SQLExecuteQueryOperator(
         task_id='clean_order_log',
         conn_id='conn_pg',
-        sql="DELETE FROM public.user_order_log WHERE date_time::date='{{ ds }}'"
+        sql=""" DELETE FROM public.user_order_log
+                WHERE date_time::date='{{ds}}'"""
     )
 
-    order_log = PythonOperator(
-        task_id='order_log',
-        python_callable=get_insert_user_order_log,
-    )
+    order_log_query = HttpOperator(task_id='order_log_query',
+                                   http_conn_id='api_conn',
+                                   endpoint='user_order_log',
+                                   method='POST',
+                                   data=json.dumps({"limit": "20000000", "filter": {"date": '{{ds}}'}}),
+                                   headers={"Content-Type": "application/json"},
+                                   log_response=True)
+
+    order_log = PythonOperator(task_id='order_log',
+                               python_callable=get_insert_user_order_log,
+                               provide_context=True,
+                               dag=dag)
 
     clean_activity_log = SQLExecuteQueryOperator(
         task_id='clean_activity_log',
         conn_id='conn_pg',
-        sql="DELETE FROM public.user_activity_log WHERE date_time::date='{{ ds }}'"
+        sql=""" DELETE FROM public.user_activity_log
+                 WHERE date_time::date='{{ds}}'"""
     )
+
+    activity_log_query = HttpOperator(task_id='activity_log_query',
+                                    http_conn_id='api_conn',
+                                    endpoint='user_activity_log',
+                                    method='POST',
+                                    data=json.dumps({'limit': '20000000', 'filter': {'date': '{{ ds }}'}}),
+                                    headers={'Content-Type': 'application/json'},
+                                    log_response=True)
 
     activity_log = PythonOperator(
         task_id='activity_log',
         python_callable=get_insert_user_activity_log,
+        provide_context=True,
     )
 
     clean_d_customer_stg = SQLExecuteQueryOperator(
         task_id='clean_d_customer_stg',
         conn_id='conn_pg',
-        sql="TRUNCATE d_customer_stg"
+        sql="TRUNCATE d_customer_stg"  # очистка стг таблицы
     )
 
     d_customer_stg = SQLExecuteQueryOperator(
@@ -124,7 +145,8 @@ with DAG('api_data_load',
         sql='sql/insert_customer_report.sql'
     )
 
-    (clean_order_log >> order_log >> clean_activity_log >> activity_log >>
+    (clean_order_log >> order_log_query >> order_log >> clean_activity_log >> activity_log_query >>
+     activity_log >>
      clean_d_customer_stg >> d_customer_stg >> d_customer >>
      clean_d_city_stg >> d_city_stg >> d_city >>
      clean_d_item_stg >> d_item_stg >> d_item >>
