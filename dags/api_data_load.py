@@ -78,6 +78,18 @@ with DAG('api_data_load',
         sql='sql/insert_ods_user_order_log.sql',
         )
 
+    delete_from_activity_log_ods =  QLExecuteQueryOperator(
+        task_id='delete_from_activity_log_ods',
+        conn_id='conn_pg',
+        sql="""DELETE FROM ods.user_activity_log
+               WHERE date_time::date='{{ ds }}'""",
+        )
+    load_activity_log_ods =  QLExecuteQueryOperator(
+        task_id='load_activity_log_ods',
+        conn_id='conn_pg',
+        sql='sql/insert_ods_user_activity_log.sql',
+        )
+
     clean_d_customer_stg = SQLExecuteQueryOperator(
         task_id='clean_d_customer_stg',
         conn_id='conn_pg',
@@ -166,6 +178,7 @@ with DAG('api_data_load',
     (clean_order_log >> order_log_query >> order_log >>
      delete_from_order_log_ods >> load_order_log_ods >>
      clean_activity_log >> activity_log_query >> activity_log >>
+     delete_from_activity_log_ods >> load_activity_log_ods >>
      clean_d_customer_stg >> d_customer_stg >> d_customer >>
      clean_d_city_stg >> d_city_stg >> d_city >>
      clean_d_item_stg >> d_item_stg >> d_item >>
