@@ -3,7 +3,7 @@ UPDATE_VERSION_QUERY = """INSERT INTO meta.table_info (version)
 
 def run_migration(**kwargs):
     current_version = get_db_version()
-    for file in Path(MIGRATION_FOLDER).glob('*.sql'):
+    for file in sorted(Path(MIGRATION_FOLDER).glob('*.sql')):
         version = int(file.stem)
         if current_version is None or version > int(current_version):
             print('Updating database to version: ', version)
