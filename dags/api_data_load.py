@@ -78,13 +78,13 @@ with DAG('api_data_load',
         sql='sql/insert_ods_user_order_log.sql',
         )
 
-    delete_from_activity_log_ods =  QLExecuteQueryOperator(
+    delete_from_activity_log_ods =  SQLExecuteQueryOperator(
         task_id='delete_from_activity_log_ods',
         conn_id='conn_pg',
         sql="""DELETE FROM ods.user_activity_log
                WHERE date_time::date='{{ ds }}'""",
         )
-    load_activity_log_ods =  QLExecuteQueryOperator(
+    load_activity_log_ods =  SQLExecuteQueryOperator(
         task_id='load_activity_log_ods',
         conn_id='conn_pg',
         sql='sql/insert_ods_user_activity_log.sql',
