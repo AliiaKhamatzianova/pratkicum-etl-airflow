@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from airflow import DAG
 from airflow.operators.empty import EmptyOperator
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+from airflow.providers.common.sql.sensors.sql import SqlSensor
 from data_models.dag_default_args import default_args
 
 with DAG('datamarts_load',
@@ -17,6 +18,28 @@ with DAG('datamarts_load',
 
     end_source_load = EmptyOperator(task_id='end_source_load')
     end_dim_load = EmptyOperator(task_id='end_dim_load')
+
+    check_raw_order_log = SqlSensor(
+        task_id='check_raw_order_log',
+        conn_id='conn_pg',
+        sql="""SELECT 1 FROM raw.user_order_log
+                WHERE date_time::date = %(date_time)s
+                 LIMIT 1""",
+        parameters={'date_time': '{{ ds }}'},
+        poke_interval=timedelta(minutes=1),
+        timeout=timedelta(minutes=5),
+        mode='reschedule')
+
+    check_raw_activity_log = SqlSensor(
+        task_id='check_raw_activity_log',
+        conn_id='conn_pg',
+        sql="""SELECT 1 FROM raw.user_activity_log
+                WHERE date_time::date = %(date_time)s
+                 LIMIT 1""",
+        parameters={'date_time': '{{ ds }}'},
+        poke_interval=timedelta(minutes=1),
+        timeout=timedelta(minutes=5),
+        mode='reschedule')
 
     delete_from_order_log_ods = SQLExecuteQueryOperator(
         task_id='delete_from_order_log_ods',
@@ -127,11 +150,11 @@ with DAG('datamarts_load',
         sql='sql/insert_customer_report.sql'
     )
 
-    start_task >> delete_from_order_log_ods >> load_order_log_ods >> end_source_load
-    start_task >> delete_from_activity_log_ods >> load_activity_log_ods >> end_source_load
+    start_task >> check_raw_order_log >> delete_from_order_log_ods >> load_order_log_ods >> end_source_load
+    start_task >> check_raw_activity_log >> delete_from_activity_log_ods >> load_activity_log_ods >> end_source_load
     end_source_load >> clean_d_customer_stg >> d_customer_stg >> d_customer >> end_dim_load
     end_source_load >> clean_d_city_stg >> d_city_stg >> d_city >> end_dim_load
     end_source_load >> clean_d_item_stg >> d_item_stg >> d_item >> end_dim_load
     end_dim_load >> clean_f_order >> f_order >> customer_report
     end_dim_load >> clean_f_activity >> f_activity >> customer_report
-    customer_report >> end_task 
+    customer_report >> end_task  
