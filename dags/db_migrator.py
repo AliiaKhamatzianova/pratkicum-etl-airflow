@@ -11,4 +11,5 @@ def run_migration(**kwargs):
             print('executing query \n', query)
             execute_postgres_query(query=query)
             print('updating versions in metadata...')
-            execute_postgres_query(query=UPDATE_VERSION_QUERY, params=(version))
+            execute_postgres_query(query=UPDATE_VERSION_QUERY, params=[version])
+            print('done') 
