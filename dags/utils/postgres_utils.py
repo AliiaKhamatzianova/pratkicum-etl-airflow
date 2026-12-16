@@ -20,3 +20,29 @@ def execute_postgres_query(**kwargs):
     ) as conn:
         with conn.cursor() as cur:
             cur.execute(query, params)
+
+def execute_postgres_query_with_result(**kwargs):
+    query = kwargs['query']
+    params = kwargs.get('params')
+    with psycopg.connect(
+            **pg_connect()
+    ) as conn:
+        with conn.cursor() as cur:
+            cur.execute(query, params)
+            data = cur.fetchall()
+    return data 
+
+def get_sql_query_from_file(sql_file):
+    with open(sql_file,'r') as f:
+        query = f.read()
+    return query 
+
+def execute_postgres_query_batch(**kwargs):
+    queries_list = kwargs['queries_list']
+    params_list = kwargs.get('params_list')
+    with psycopg.connect(
+            **pg_connect()
+    ) as conn:
+        with conn.cursor() as cur:
+            for query, params in zip(queries_list, params_list):
+                cur.execute(query, params)

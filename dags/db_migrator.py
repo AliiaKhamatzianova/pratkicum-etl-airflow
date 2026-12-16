@@ -1,15 +1,65 @@
+from datetime import timedelta
+from pathlib import Path
+
+from airflow import DAG
+from airflow.operators.python import PythonOperator
+from airflow.utils.dates import days_ago
+from utils.postgres_utils import (execute_postgres_query_batch,
+                                  execute_postgres_query_with_result)
+
+MIGRATION_FOLDER = 'dags/migrations'
+
+VERSION_QUERY = """SELECT max(version) 
+                        FROM meta.table_info
+                """
+
 UPDATE_VERSION_QUERY = """INSERT INTO meta.table_info (version)
-                          VALUES (%s)"""
+                            VALUES (%s)"""
+
+default_args = {
+    'owner': 'airflow',
+    'concurrency': 1,
+    'retries': 2,
+    'retry_delay': timedelta(minutes=5),
+}
+
 
 def run_migration(**kwargs):
     current_version = get_db_version()
-    for file in sorted(Path(MIGRATION_FOLDER).glob('*.sql')):
+    for file in Path(MIGRATION_FOLDER).glob('*.sql'):
         version = int(file.stem)
         if current_version is None or version > int(current_version):
             print('Updating database to version: ', version)
             query = get_sql_query_from_file(file)
             print('executing query \n', query)
-            execute_postgres_query(query=query)
-            print('updating versions in metadata...')
-            execute_postgres_query(query=UPDATE_VERSION_QUERY, params=[version])
-            print('done') 
+            execute_postgres_query_batch(queries_list=[query, UPDATE_VERSION_QUERY],
+                                         params_list=[[], [version]])
+            print('done')
+
+
+def get_db_version():
+    data = execute_postgres_query_with_result(query=VERSION_QUERY)
+    return data[0][0]
+
+
+def get_sql_query_from_file(sql_file):
+    with open(sql_file, 'r') as f:
+        query = f.read()
+    return query
+
+
+with DAG(
+        dag_id='db_migrator',
+        default_args=default_args,
+        start_date=days_ago(2),
+        schedule_interval='@once',
+        max_active_runs=1,
+        catchup=False,
+        tags=['Postgres']
+) as dag:
+    db_task = PythonOperator(
+        task_id='db_task',
+        python_callable=run_migration,
+    )
+
+    db_task
