@@ -6,9 +6,11 @@ from airflow.operators.python import PythonOperator
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 from airflow.providers.http.operators.http import HttpOperator
 from airflow.providers.http.sensors.http import HttpSensor
+from data_models.api_pipeline_config import pipeline_config  # импорт конфига
 from data_models.dag_default_args import default_args
 from utils.parsing_utils import (get_insert_user_activity_log,
                                  get_insert_user_order_log)
+
 
 def response_check(response):
     response = json.loads(response.text)
@@ -23,31 +25,33 @@ with DAG('api_data_load',
          max_active_runs=1) as dag:
     check_api = HttpSensor(
         task_id='check_api',
-        http_conn_id='api_conn',
+        http_conn_id=pipeline_config['api_connection'],  # новый способ передать Connection
         endpoint='healthcheck',
         method='GET',
         headers={'Content-Type': 'application/json'},
         response_check=response_check,
         poke_interval=60 * 3,
         timeout=60 * 24,
-        mode='reschedule'
+        mode='reschedule',
+        pool ='API_pool'
     )
 
     clean_order_log = SQLExecuteQueryOperator(
         task_id='clean_order_log',
-        conn_id='conn_pg',
+        conn_id=pipeline_config['db_connection'],  # новый способ передать Connection
         sql=""" DELETE FROM raw.user_order_log
                WHERE date_time::date='{{ ds }}'"""
     )
 
     order_log_query = HttpOperator(
         task_id='order_log_query',
-        http_conn_id='api_conn',
+        http_conn_id=pipeline_config['api_connection'],
         endpoint='user_order_log',
         method='POST',
         data=json.dumps({'limit': '20000000', 'filter': {'date': '{{ ds }}'}}),
         headers={'Content-Type': 'application/json'},
-        log_response=True
+        log_response=True,
+        pool ='API_pool'
     )
 
     order_log = PythonOperator(
@@ -58,25 +62,27 @@ with DAG('api_data_load',
 
     clean_activity_log = SQLExecuteQueryOperator(
         task_id='clean_activity_log',
-        conn_id='conn_pg',
+        conn_id=pipeline_config['db_connection'],
         sql=""" DELETE FROM raw.user_activity_log
                  WHERE date_time::date='{{ ds }}'"""
     )
 
     activity_log_query = HttpOperator(
         task_id='activity_log_query',
-        http_conn_id='api_conn',
-        endpoint='user_order_log',
+        http_conn_id=pipeline_config['api_connection'],
+        endpoint='user_activity_log',
         method='POST',
         data=json.dumps({'limit': '20000000', 'filter': {'date': '{{ ds }}'}}),
         headers={'Content-Type': 'application/json'},
-        log_response=True)
+        log_response=True,
+        pool='API_pool'
+    )
 
     activity_log = PythonOperator(
         task_id='activity_log',
         python_callable=get_insert_user_activity_log,
         provide_context=True
     )
-    
+
     (check_api >> clean_order_log >> order_log_query >> order_log >>
-     clean_activity_log >> activity_log_query >> activity_log) 
+     clean_activity_log >> activity_log_query >> activity_log)
