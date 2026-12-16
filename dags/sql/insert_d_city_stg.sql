@@ -1,19 +1,21 @@
 WITH
-     api_data AS (
-         SELECT DISTINCT ON (uol.city_id)
+     api_data AS ( --актуальные на дату расчёта данные в источнике
+         SELECT DISTINCT
+         ON (uol.city_id)
              uol.city_id,
              uol.city_name
-         FROM public.user_order_log uol
-         WHERE uol.date_time::date = '{{ ds }}'::date
-         ORDER BY uol.city_id, uol.date_time DESC
+         FROM ods.user_order_log uol
+         WHERE
+             uol.date_time::date = '{{ ds }}'
+         ORDER BY uol.city_id, date_time DESC
 )
-INSERT INTO public.d_city_stg (id, city_id, city_name)
-SELECT dim.id,
+INSERT INTO stg.d_city (id, city_id, city_name)
+SELECT --получаем изменённые строки и вставляем данные
+       dim.id,
        uol.city_id,
        uol.city_name
 FROM api_data uol
-LEFT JOIN public.d_city dim 
-       ON dim.city_id = uol.city_id
-      AND '{{ ds }}'::date BETWEEN dim.start_date AND dim.end_date
-WHERE (uol.city_name != dim.city_name AND dim.end_date='9999-12-31'::date)
+         LEFT JOIN  cdm.d_city dim on dim.city_id = uol.city_id
+         and '{{ ds }}' BETWEEN start_date AND end_date
+WHERE (uol.city_name != dim.city_name and dim.end_date='9999-12-31') -- and dim.end_date='9999-12-31' условие нужно, чтобы не менять историю, даже если на источнике поменялось
    OR dim.city_id IS NULL;
