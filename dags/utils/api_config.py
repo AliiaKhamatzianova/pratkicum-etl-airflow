@@ -29,7 +29,7 @@ def get_insert_user_order_log(**kwargs):
 def get_insert_user_activity_log(**kwargs):
     if repo is None:
         repo = ShopAPIPostgresRepository()
-    raw_data = get_order_log(**kwargs)
+    raw_data = get_activity_log(**kwargs)
     data = json.loads(raw_data)
     activity_logs = [UserActivityModel(**row) for row in data]
     repo.save_order_logs(activity_logs)
