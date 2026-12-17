@@ -1,4 +1,5 @@
 import psycopg
+from typing import Optional
 from airflow.hooks.base import BaseHook
 from data_models.api_pipeline_config import pipeline_config
 from data_models.user_activity_log_model import UserActivityModel

@@ -3,8 +3,8 @@ import json
 import psycopg
 from data_models.user_activity_log_model import UserActivityModel
 from data_models.user_order_log_model import UserOrderModel
-from repository.shop_api_postgres_repository import pg_connect
-from repository.shop_api_psycopg_repository import ShopAPIPostgresRepository 
+from utils.postgres_utils import pg_connect
+from repository.shop_api_postgres_repository import ShopAPIPostgresRepository 
 
 
 def get_insert_user_order_log(**kwargs):
