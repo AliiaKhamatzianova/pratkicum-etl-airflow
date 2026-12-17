@@ -72,22 +72,19 @@ with DAG('datamarts_load',
     d_customer_stg = SQLExecuteQueryOperator(
         task_id='d_customer_stg',
         conn_id=pipeline_config['db_connection'],
-        sql="sql/insert_d_customer_stg.sql",
-        outlets=[customer_dataset]
+        sql="sql/insert_d_customer_stg.sql"
     )
 
     d_customer = SQLExecuteQueryOperator(
         task_id='load_d_customer',
         conn_id=pipeline_config['db_connection'],
-        sql="sql/insert_d_customer.sql",
-        outlets=[customer_dataset]
+        sql="sql/insert_d_customer.sql"
     )
 
     clean_d_city_stg = SQLExecuteQueryOperator(
         task_id='clean_d_city_stg',
         conn_id=pipeline_config['db_connection'],
-        sql="TRUNCATE stg.d_city",
-        outlets=[customer_dataset]
+        sql="TRUNCATE stg.d_city"
     )
 
     d_city_stg = SQLExecuteQueryOperator(
@@ -152,11 +149,11 @@ with DAG('datamarts_load',
         sql='sql/insert_f_activity.sql',
         outlets=[activity_log_dataset]
     )
-
     customer_report = SQLExecuteQueryOperator(
         task_id='load_customer_report',
         conn_id=pipeline_config['db_connection'],
-        sql='sql/insert_customer_report.sql'
+        sql='sql/insert_customer_report.sql',
+        outlets=[customer_report_dataset]
     )
 
     start_task >> check_raw_order_log >> delete_from_order_log_ods >> load_order_log_ods >> end_source_load
@@ -165,4 +162,4 @@ with DAG('datamarts_load',
     end_source_load >> clean_d_item_stg >> d_item_stg >> d_item >> end_dim_load
     end_dim_load >> clean_f_order >> f_order >> customer_report
     end_dim_load >> clean_f_activity >> f_activity >> customer_report
-    customer_report >> end_task 
+    customer_report >> end_task
