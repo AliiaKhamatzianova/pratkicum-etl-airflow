@@ -125,47 +125,44 @@ with DAG('datamarts_load',
         outlets=[customer_dataset]
     )
 
-    clean_f_order = SQLExecuteQueryOperator(
+     clean_f_order = SQLExecuteQueryOperator(
         task_id='clean_f_order',
         conn_id=pipeline_config['db_connection'],
         sql="""DELETE FROM cdm.f_order
-            WHERE create_date::date='{{ ds }}'""",
-        outlets=[customer_dataset]
+            WHERE create_date::date='{{ ds }}'"""
     )
-
+    # на датасет с табличкой заказов влияет эта Task
     f_order = SQLExecuteQueryOperator(
         task_id='load_f_order',
         conn_id=pipeline_config['db_connection'],
         sql='sql/insert_f_order.sql',
-        outlets=[customer_dataset]
+        outlets=[order_log_dataset]
     )
 
     clean_f_activity = SQLExecuteQueryOperator(
         task_id='clean_f_activity',
         conn_id=pipeline_config['db_connection'],
         sql="""DELETE FROM cdm.f_activity
-                WHERE create_date::date='{{ ds }}'""",
-        outlets=[customer_dataset]
+                WHERE create_date::date='{{ ds }}'"""
     )
-
+    # на датасет с табличкой активностей влияет эта Task
     f_activity = SQLExecuteQueryOperator(
         task_id='load_f_activity',
         conn_id=pipeline_config['db_connection'],
         sql='sql/insert_f_activity.sql',
-        outlets=[customer_dataset]
+        outlets=[activity_log_dataset]
     )
 
     customer_report = SQLExecuteQueryOperator(
         task_id='load_customer_report',
         conn_id=pipeline_config['db_connection'],
-        sql='sql/insert_customer_report.sql',
-        outlets=[customer_dataset]
+        sql='sql/insert_customer_report.sql'
     )
 
     start_task >> check_raw_order_log >> delete_from_order_log_ods >> load_order_log_ods >> end_source_load
-    start_task >> check_raw_activity_log >> delete_from_activity_log_ods >> load_activity_log_ods >> end_source_load >> clean_d_customer_stg >> d_customer_stg >> d_customer >> end_dim_load
+    start_task >> check_raw_activity_log >> delete_from_activity_log_ods >> load_activity_log_ods >> end_source_loadend_source_load >> clean_d_customer_stg >> d_customer_stg >> d_customer >> end_dim_load
     end_source_load >> clean_d_city_stg >> d_city_stg >> d_city >> end_dim_load
     end_source_load >> clean_d_item_stg >> d_item_stg >> d_item >> end_dim_load
     end_dim_load >> clean_f_order >> f_order >> customer_report
     end_dim_load >> clean_f_activity >> f_activity >> customer_report
-    customer_report >> end_task
+    customer_report >> end_task 
