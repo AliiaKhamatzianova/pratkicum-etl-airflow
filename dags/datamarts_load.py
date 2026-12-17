@@ -157,7 +157,7 @@ with DAG('datamarts_load',
     )
 
     start_task >> check_raw_order_log >> delete_from_order_log_ods >> load_order_log_ods >> end_source_load
-    start_task >> check_raw_activity_log >> delete_from_activity_log_ods >> load_activity_log_ods >> end_source_loadend_source_load >> clean_d_customer_stg >> d_customer_stg >> d_customer >> end_dim_load
+    start_task >> check_raw_activity_log >> delete_from_activity_log_ods >> load_activity_log_ods >> end_source_load >> clean_d_customer_stg >> d_customer_stg >> d_customer >> end_dim_load
     end_source_load >> clean_d_city_stg >> d_city_stg >> d_city >> end_dim_load
     end_source_load >> clean_d_item_stg >> d_item_stg >> d_item >> end_dim_load
     end_dim_load >> clean_f_order >> f_order >> customer_report
