@@ -78,7 +78,7 @@ with DAG('datamarts_load',
     d_customer = SQLExecuteQueryOperator(
         task_id='load_d_customer',
         conn_id=pipeline_config['db_connection'],
-        sql="sql/insert_d_customer.sql"б
+        sql="sql/insert_d_customer.sql",
         outlets=[customer_dataset]
     )
 
