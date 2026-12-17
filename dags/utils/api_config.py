@@ -32,7 +32,7 @@ def get_insert_user_activity_log(**kwargs):
     raw_data = get_activity_log(**kwargs)
     data = json.loads(raw_data)
     activity_logs = [UserActivityModel(**row) for row in data]
-    repo.save_order_logs(activity_logs)
+    repo.save_activity_logs(activity_logs)
     query = """INSERT INTO public.user_activity_log(ID, uniq_id, date_time, action_id, customer_id, quantity)
     VALUES (%(id)s, %(uniq_id)s, %(date_time)s, %(action_id)s, %(customer_id)s, %(quantity)s);"""
     
