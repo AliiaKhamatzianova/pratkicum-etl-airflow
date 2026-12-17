@@ -4,7 +4,7 @@ from pathlib import Path
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.utils.dates import days_ago
-from utils.postgres_utils import (execute_postgres_query_batch,
+from repository.shop_api_postgres_repository import (execute_postgres_query_batch,
                                   execute_postgres_query_with_result)
 
 MIGRATION_FOLDER = 'dags/migrations'
