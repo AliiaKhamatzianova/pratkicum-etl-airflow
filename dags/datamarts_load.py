@@ -122,7 +122,7 @@ with DAG('datamarts_load',
         outlets=[customer_dataset]
     )
 
-     clean_f_order = SQLExecuteQueryOperator(
+    clean_f_order = SQLExecuteQueryOperator(
         task_id='clean_f_order',
         conn_id=pipeline_config['db_connection'],
         sql="""DELETE FROM cdm.f_order
