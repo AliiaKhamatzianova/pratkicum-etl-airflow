@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.empty import EmptyOperator
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
-from airflow.sensors.external_task_sensor import ExternalTaskSensor
+from airflow.sensors.external_task import ExternalTaskSensor
 from data_models.api_pipeline_config import pipeline_config
 from data_models.dag_default_args import default_args
 from datasets.datasets import (activity_log_dataset, customer_dataset,
