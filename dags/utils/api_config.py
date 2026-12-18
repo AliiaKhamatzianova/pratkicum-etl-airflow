@@ -1,45 +1,70 @@
 import json
 
-import psycopg
-from data_models.user_activity_log_model import UserActivityModel
+import requests
 from data_models.user_order_log_model import UserOrderModel
-from utils.postgres_utils import pg_connect
-from repository.shop_api_postgres_repository import ShopAPIPostgresRepository 
+from data_models.user_activity_log_model import UserActivityModel
+from repository.shop_api_postgres_repository import ShopAPIPostgresRepository
 
 
-def get_insert_user_order_log(**kwargs):
+# ✅ НОВАЯ ФУНКЦИЯ — её будем подменять через mocker.patch
+def get_order_log(date: str, limit: int = 20000000) -> str:
+    """Получает данные о заказах из API. Возвращает JSON-строку."""
+    url = "http://shop-api:5000/user_order_log"
+    response = requests.post(
+        url,
+        json={'limit': str(limit), 'filter': {'date': date}},
+        headers={'Content-Type': 'application/json'}
+    )
+    return response.text
+
+
+# ✅ НОВАЯ ФУНКЦИЯ — для теста активностей
+def get_activity_log(date: str, limit: int = 20000000) -> str:
+    """Получает данные об активностях из API. Возвращает JSON-строку."""
+    url = "http://shop-api:5000/user_activity_log"
+    response = requests.post(
+        url,
+        json={'limit': str(limit), 'filter': {'date': date}},
+        headers={'Content-Type': 'application/json'}
+    )
+    return response.text
+
+
+def get_insert_user_order_log(repo: ShopAPIPostgresRepository = None, **kwargs):
+    """Загружает данные о заказах из API и сохраняет в репозиторий."""
     if repo is None:
         repo = ShopAPIPostgresRepository()
-    raw_data = get_order_log(**kwargs)
-    data = json.loads(raw_data)
-    order_logs = [UserOrderModel(**row) for row in data]
-    repo.save_order_logs(order_logs) 
-    query = """INSERT INTO public.user_order_log(ID, uniq_id, date_time, city_id, city_name, customer_id, first_name, last_name, item_id, item_name, quantity, payment_amount)
-    VALUES (%(id)s, %(uniq_id)s, %(date_time)s, %(city_id)s, %(city_name)s, %(customer_id)s, %(first_name)s, %(last_name)s, %(item_id)s, %(item_name)s, %(quantity)s, %(payment_amount)s);"""
     
-    with psycopg.connect(**pg_connect()) as conn:
-        with conn.cursor() as cur:
-            for row in data:
-                respmodel = UserOrderModel(**row)
-                print(respmodel.model_dump())
-                cur.execute(query, respmodel.model_dump())
-            conn.commit()
+    # Получаем дату из контекста Airflow
+    if 'ds' in kwargs:
+        date = kwargs['ds']
+    else:
+        from datetime import datetime
+        date = datetime.now().strftime('%Y-%m-%d')
+    
+    # ✅ ВАЖНО: вызываем именно get_order_log, чтобы mocker.patch работал
+    data = get_order_log(date=date)
+    data = json.loads(data)
+    
+    # Преобразуем в модели и сохраняем
+    order_logs = [UserOrderModel(**row) for row in data]
+    repo.save_order_logs(order_logs)
 
 
-def get_insert_user_activity_log(**kwargs):
+def get_insert_user_activity_log(repo: ShopAPIPostgresRepository = None, **kwargs):
+    """Загружает данные об активностях из API и сохраняет в репозиторий."""
     if repo is None:
         repo = ShopAPIPostgresRepository()
-    raw_data = get_activity_log(**kwargs)
-    data = json.loads(raw_data)
+    
+    if 'ds' in kwargs:
+        date = kwargs['ds']
+    else:
+        from datetime import datetime
+        date = datetime.now().strftime('%Y-%m-%d')
+    
+    # ✅ ВАЖНО: вызываем именно get_activity_log
+    data = get_activity_log(date=date)
+    data = json.loads(data)
+    
     activity_logs = [UserActivityModel(**row) for row in data]
     repo.save_activity_logs(activity_logs)
-    query = """INSERT INTO public.user_activity_log(ID, uniq_id, date_time, action_id, customer_id, quantity)
-    VALUES (%(id)s, %(uniq_id)s, %(date_time)s, %(action_id)s, %(customer_id)s, %(quantity)s);"""
-    
-    with psycopg.connect(**pg_connect()) as conn:
-        with conn.cursor() as cur:
-            for row in data:
-                respmodel = UserActivityModel(**row)
-                print(respmodel.model_dump())
-                cur.execute(query, respmodel.model_dump())
-            conn.commit()
