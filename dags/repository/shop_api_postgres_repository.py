@@ -99,3 +99,10 @@ class ShopAPIPostgresRepository(ShopAPIRepository):
             with conn.cursor() as cur:
                 for query, params in zip(queries_list, params_list):
                     cur.execute(query, params)
+
+    def get_db_version(self):
+        data = self.execute_postgres_query_with_result(
+            query='SELECT max(version) FROM meta.table_info'
+        )
+        print(data[0][0])
+        return data[0][0]
