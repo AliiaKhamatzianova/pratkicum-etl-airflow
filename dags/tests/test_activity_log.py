@@ -4,7 +4,7 @@ from fakes.ShopApiRepositoryFake import ShopAPIRepositoryFake
 from utils.api_config import get_insert_user_activity_log
 
 
-class TestUserActivityLog:
+class TestActivityLog:
     def test_insert_activity_log(self, mocker):
         # Подменяем функцию get_order_log, чтобы она возвращала тестовые данные
         mock_get = mocker.patch('utils.api_config.get_activity_log')
