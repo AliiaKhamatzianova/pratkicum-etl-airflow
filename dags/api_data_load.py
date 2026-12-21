@@ -6,15 +6,16 @@ from airflow.operators.python import PythonOperator
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 from airflow.providers.http.operators.http import HttpOperator
 from airflow.providers.http.sensors.http import HttpSensor
-from data_models.api_pipeline_config import pipeline_config  # импорт конфига
+from data_models.api_pipeline_config import pipeline_config
 from data_models.dag_default_args import default_args
-from utils.api_config import (get_insert_user_activity_log,
+from utils.parsing_utils import (get_insert_user_activity_log,
                                  get_insert_user_order_log)
 
 
 def response_check(response):
     response = json.loads(response.text)
     return response['status'] == 'OK'
+
 
 with DAG('api_data_load',
          default_args=default_args,
@@ -25,7 +26,7 @@ with DAG('api_data_load',
          max_active_runs=1) as dag:
     check_api = HttpSensor(
         task_id='check_api',
-        http_conn_id=pipeline_config['api_connection'],  # новый способ передать Connection
+        http_conn_id=pipeline_config['api_connection'],
         endpoint='healthcheck',
         method='GET',
         headers={'Content-Type': 'application/json'},
@@ -38,7 +39,7 @@ with DAG('api_data_load',
 
     clean_order_log = SQLExecuteQueryOperator(
         task_id='clean_order_log',
-        conn_id=pipeline_config['db_connection'],  # новый способ передать Connection
+        conn_id=pipeline_config['db_connection'],
         sql=""" DELETE FROM raw.user_order_log
                WHERE date_time::date='{{ ds }}'"""
     )

@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.empty import EmptyOperator
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
-from airflow.sensors.external_task import ExternalTaskSensor
+from airflow.sensors.external_task_sensor import ExternalTaskSensor
 from data_models.api_pipeline_config import pipeline_config
 from data_models.dag_default_args import default_args
 from datasets.datasets import (activity_log_dataset, customer_dataset,
@@ -22,29 +22,31 @@ with DAG('datamarts_load',
     end_source_load = EmptyOperator(task_id='end_source_load')
     end_dim_load = EmptyOperator(task_id='end_dim_load')
 
-    check_raw_order_log = ExternalTaskSensor(  # вот он, наш новый сенсор
+    check_raw_order_log = ExternalTaskSensor(  # вот он, наш новый таск
         task_id='ext_check_raw_order_log',
-        external_dag_id='api_data_load',  # DAG, на который мы хотим посмотреть
-        external_task_id='order_log',  # Task, на которую хотим смотреть в этом DAG
+        external_dag_id='api_data_load',  # наш даг, на который мы хотим смотреть
+        external_task_id='order_log',  # таска, на которую хотим смотреть в этом даге
         timeout=60 * 60 * 10,
         poke_interval=60 * 5,
         mode='reschedule',  # обязательно, не забываем
     )
 
-    check_raw_activity_log = ExternalTaskSensor(  # вот он, наш новый сенсор
+    check_raw_activity_log = ExternalTaskSensor(
         task_id='ext_check_raw_activity_log',
-        external_dag_id='api_data_load',  # DAG, на который мы хотим посмотреть
-        external_task_id='activity_log',  # Task, на которую хотим смотреть в этом DAG
+        external_dag_id='api_data_load',
+        external_task_id='activity_log',
         timeout=60 * 60 * 10,
         poke_interval=60 * 5,
-        mode='reschedule',  # обязательно, не забываем
+        mode='reschedule',
     )
+
     delete_from_order_log_ods = SQLExecuteQueryOperator(
         task_id='delete_from_order_log_ods',
         conn_id=pipeline_config['db_connection'],
         sql="""DELETE FROM ods.user_order_log
                WHERE date_time::date='{{ ds }}'"""
     )
+    # выберите нужную таску ниже
     load_order_log_ods = SQLExecuteQueryOperator(
         task_id='load_order_log_ods',
         conn_id=pipeline_config['db_connection'],
@@ -66,7 +68,7 @@ with DAG('datamarts_load',
     clean_d_customer_stg = SQLExecuteQueryOperator(
         task_id='clean_d_customer_stg',
         conn_id=pipeline_config['db_connection'],
-        sql="TRUNCATE stg.d_customer"
+        sql="TRUNCATE stg.d_customer"  # очистка стг таблицы
     )
 
     d_customer_stg = SQLExecuteQueryOperator(
@@ -79,7 +81,7 @@ with DAG('datamarts_load',
         task_id='load_d_customer',
         conn_id=pipeline_config['db_connection'],
         sql="sql/insert_d_customer.sql",
-        outlets=[customer_dataset]
+        outlets= [customer_dataset]
     )
 
     clean_d_city_stg = SQLExecuteQueryOperator(
@@ -91,45 +93,39 @@ with DAG('datamarts_load',
     d_city_stg = SQLExecuteQueryOperator(
         task_id='d_city_stg',
         conn_id=pipeline_config['db_connection'],
-        sql="sql/insert_d_city_stg.sql",
-        outlets=[customer_dataset]
+        sql="sql/insert_d_city_stg.sql"
     )
 
     d_city = SQLExecuteQueryOperator(
         task_id='load_d_city',
         conn_id=pipeline_config['db_connection'],
-        sql="sql/insert_d_city.sql",
-        outlets=[customer_dataset]
+        sql="sql/insert_d_city.sql"
     )
 
     clean_d_item_stg = SQLExecuteQueryOperator(
         task_id='clean_d_item_stg',
         conn_id=pipeline_config['db_connection'],
-        sql="TRUNCATE stg.d_item",
-        outlets=[customer_dataset]
+        sql="TRUNCATE stg.d_item"
     )
 
     d_item_stg = SQLExecuteQueryOperator(
         task_id='d_item_stg',
         conn_id=pipeline_config['db_connection'],
-        sql="sql/insert_d_item_stg.sql",
-        outlets=[customer_dataset]
+        sql="sql/insert_d_item_stg.sql"
     )
 
     d_item = SQLExecuteQueryOperator(
         task_id='load_d_item',
         conn_id=pipeline_config['db_connection'],
-        sql="sql/insert_d_item.sql",
-        outlets=[customer_dataset]
+        sql="sql/insert_d_item.sql"
     )
-
     clean_f_order = SQLExecuteQueryOperator(
         task_id='clean_f_order',
         conn_id=pipeline_config['db_connection'],
         sql="""DELETE FROM cdm.f_order
             WHERE create_date::date='{{ ds }}'"""
     )
-    # на датасет с табличкой заказов влияет эта Task
+    # на датасет с табличкой заказов влияет эта таска
     f_order = SQLExecuteQueryOperator(
         task_id='load_f_order',
         conn_id=pipeline_config['db_connection'],
@@ -143,17 +139,18 @@ with DAG('datamarts_load',
         sql="""DELETE FROM cdm.f_activity
                 WHERE create_date::date='{{ ds }}'"""
     )
-    # на датасет с табличкой активностей влияет эта Task
+    # на датасет с табличкой активностей влияет эта таска
     f_activity = SQLExecuteQueryOperator(
         task_id='load_f_activity',
         conn_id=pipeline_config['db_connection'],
         sql='sql/insert_f_activity.sql',
         outlets=[activity_log_dataset]
     )
+
     customer_report = SQLExecuteQueryOperator(
         task_id='load_customer_report',
         conn_id=pipeline_config['db_connection'],
-        sql='sql/insert_customer_report.sql',
+        sql='sql/insert_customer_report.sql'
     )
 
     start_task >> check_raw_order_log >> delete_from_order_log_ods >> load_order_log_ods >> end_source_load

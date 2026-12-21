@@ -1,7 +1,9 @@
-import psycopg
 from typing import Optional
+
+import psycopg
 from airflow.hooks.base import BaseHook
 from data_models.api_pipeline_config import pipeline_config
+from data_models.customer_research_model import CustomerResearchModel
 from data_models.user_activity_log_model import UserActivityModel
 from data_models.user_order_log_model import UserOrderModel
 from repository.shop_api_psycopg_repository import ShopAPIRepository
@@ -70,6 +72,7 @@ class ShopAPIPostgresRepository(ShopAPIRepository):
                                                     %(quantity)s)
                                                     """, model.model_dump())
 
+
     def execute_postgres_query(self, **kwargs):
         query = kwargs['query']
         params = kwargs['params']
@@ -101,8 +104,6 @@ class ShopAPIPostgresRepository(ShopAPIRepository):
                     cur.execute(query, params)
 
     def get_db_version(self):
-        data = self.execute_postgres_query_with_result(
-            query='SELECT max(version) FROM meta.table_info'
-        )
+        data = self.execute_postgres_query_with_result(query='SELECT max(version) FROM meta.table_info')
         print(data[0][0])
         return data[0][0]
