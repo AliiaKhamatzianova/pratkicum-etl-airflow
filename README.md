@@ -30,20 +30,35 @@ graph LR
     Templating: Jinja2
 
 📁 Структура проекта
+
 dags/
+
 ├── api_data_load.py            # Извлечение данных из API в RAW
+
 ├── datamarts_load.py           # Трансформация RAW -> ODS -> CDM
+
 ├── load_market_share.py        # Сборка итоговой витрины (Dataset-driven)
+
 ├── db_migrator.py              # Управление миграциями схемы БД
+
 ├── data_models/                # Pydantic-модели для валидации данных
+
 ├── repository/                 # Паттерн Repository (Postgres, Fake, Test)
+
 ├── utils/                      # Утилиты для работы с API и БД
+
 ├── datasets/                   # Конфигурация Airflow Datasets
+
 ├── sql/                        # SQL-скрипты трансформаций
+
 └── tests/                      # Unit и Integration тесты
+    
     ├── fakes/                  # Имитаторы репозиториев
+    
     ├── test_data/              # SQL-фикстуры для тестов
+    
     ├── conftest.py             # Глобальные фикстуры pytest
+    
     └── test_*.py               # Сценарии тестирования
 
 🚀 Запуск и настройка
