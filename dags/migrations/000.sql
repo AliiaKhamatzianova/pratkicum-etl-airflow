@@ -1,11 +1,7 @@
 CREATE SCHEMA raw;
-
 CREATE SCHEMA stg;
-
 CREATE SCHEMA ods;
-
 CREATE SCHEMA cdm;
-
 CREATE SCHEMA rep;
 
 CREATE TABLE raw.user_order_log (
@@ -58,80 +54,4 @@ CREATE TABLE ods.user_activity_log (
     customer_id bigint ,
     quantity bigint ,
     CONSTRAINT user_activity_log_pkey PRIMARY KEY (id)
-);
-
-CREATE TABLE stg.d_city (
-    id bigint ,
-    city_id bigint NOT NULL,
-    city_name varchar
-);
-
-CREATE TABLE stg.d_customer (
-    id bigint ,
-    customer_id bigint NOT NULL,
-    first_name varchar ,
-    last_name varchar
-);
-
-CREATE TABLE stg.d_item (
-    id bigint ,
-    item_id bigint NOT NULL,
-    item_name varchar
-);
-
-CREATE TABLE cdm.d_city (
-    id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-    city_id bigint NOT NULL,
-    city_name varchar ,
-    start_date date NOT NULL,
-    end_date date NOT NULL,
-    CONSTRAINT d_city_pkey PRIMARY KEY (id)
-);
-
-CREATE TABLE cdm.d_customer (
-    id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-    customer_id bigint NOT NULL,
-    first_name varchar ,
-    last_name varchar ,
-    start_date date NOT NULL,
-    end_date date NOT NULL,
-    CONSTRAINT d_customer_pkey PRIMARY KEY (id)
-);
-
-CREATE TABLE cdm.d_item (
-    id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-    item_id bigint NOT NULL,
-    item_name varchar ,
-    start_date date NOT NULL,
-    end_date date NOT NULL,
-    CONSTRAINT d_item_pkey PRIMARY KEY (id)
-);
-
-CREATE TABLE cdm.f_activity
-(
-    id             bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-    activity_id    varchar NOT null unique,
-    create_date    date,
-    customer_id    bigint,
-    action_id      bigint,
-    quantity       bigint,
-    CONSTRAINT f_activity_pkey PRIMARY KEY (id),
-    CONSTRAINT fk_customer FOREIGN KEY (customer_id) REFERENCES cdm.d_customer (id)
-);
-
-
-CREATE TABLE cdm.f_order
-(
-    id             bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-    order_id       varchar NOT null unique,
-    create_date    date,
-    customer_id    bigint,
-    city_id        bigint,
-    item_id        bigint,
-    quantity       bigint,
-    payment_amount numeric(14, 2),
-    CONSTRAINT f_order_pkey PRIMARY KEY (id),
-    CONSTRAINT fk_city FOREIGN KEY (city_id) REFERENCES cdm.d_city (id),
-    CONSTRAINT fk_customer FOREIGN KEY (customer_id) REFERENCES cdm.d_customer (id),
-    CONSTRAINT fk_item FOREIGN KEY (item_id) REFERENCES cdm.d_item (id)
 );
