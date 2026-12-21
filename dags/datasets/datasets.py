@@ -1,11 +1,14 @@
 from airflow.datasets import Dataset
 
 order_log_dataset = Dataset(
-                "postgres://rc1d-lrnjl47orhgcgfb9.mdb.yandexcloud.net.cdm.f_order")
+                "postgres://playground_etl_20261210_d56f8ff038.cdm.f_order")
 
 activity_log_dataset = Dataset(
-                "postgres://rc1d-lrnjl47orhgcgfb9.mdb.yandexcloud.net.cdm.f_activity")
+                "postgres://playground_etl_20261210_d56f8ff038.cdm.f_activity")
 
 
 customer_dataset = Dataset(
-                "postgres://rc1d-lrnjl47orhgcgfb9.mdb.yandexcloud.net.cmd.d_customer")
+                "postgres://playground_etl_20261210_d56f8ff038.cmd.d_customer")
+
+customer_research_dataset = Dataset(
+                "postgres://playground_etl_20261210_d56f8ff038.cdm.f_customer_research") 

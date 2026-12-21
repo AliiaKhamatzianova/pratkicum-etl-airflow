@@ -17,6 +17,10 @@ def get_activity_log(**kwargs):
     data = task_instance.xcom_pull(task_ids='activity_log_query')
     return data
 
+def get_customer_research(**kwargs):
+    task_instance = kwargs['ti']
+    data = task_instance.xcom_pull(task_ids='customer_research_query')
+    return data
 
 def get_insert_user_order_log(repo=None, **kwargs):
     if repo is None:
@@ -34,3 +38,11 @@ def get_insert_user_activity_log(repo=None, **kwargs):
     data = json.loads(raw_data)
     activity_logs = [UserActivityModel(**row) for row in data]
     repo.save_activity_logs(activity_logs)
+
+def get_insert_customer_research(repo=None, **kwargs):
+    if repo is None:
+        repo = ShopAPIPostgresRepository()
+    raw_data = get_customer_research(**kwargs)
+    data = json.loads(raw_data)
+    research_list = [CustomerResearchModel(**row) for row in data]
+    repo.save_customer_research(research_list) 

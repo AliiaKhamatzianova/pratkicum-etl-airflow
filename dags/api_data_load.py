@@ -9,7 +9,7 @@ from airflow.providers.http.sensors.http import HttpSensor
 from data_models.api_pipeline_config import pipeline_config
 from data_models.dag_default_args import default_args
 from utils.parsing_utils import (get_insert_user_activity_log,
-                                 get_insert_user_order_log)
+                                 get_insert_user_order_log, get_insert_customer_research)
 
 
 def response_check(response):
@@ -85,5 +85,28 @@ with DAG('api_data_load',
         provide_context=True
     )
 
+    clean_customer_research = SQLExecuteQueryOperator(
+        task_id='delete_from_customer_research',
+        conn_id=pipeline_config['db_connection'],
+        sql="""DELETE FROM raw.customer_research
+            WHERE date_id::date='{{ ds }}'""",
+    )
+
+    customer_research_query = HttpOperator(
+        task_id='customer_research_query',
+        http_conn_id=pipeline_config['api_connection'],
+        endpoint='customer_research',
+        method='POST',
+        data=json.dumps({'limit': '20000000', 'filter': {'date': '{{ ds }}'}}),
+        headers={'Content-Type': 'application/json'},
+        log_response=False)
+
+    customer_research = PythonOperator(
+        task_id='customer_research',
+        python_callable=get_insert_customer_research,
+        provide_context=True)
+        
+
     (check_api >> clean_order_log >> order_log_query >> order_log >>
-     clean_activity_log >> activity_log_query >> activity_log)
+     clean_activity_log >> activity_log_query >> activity_log >>
+     clean_customer_research >> customer_research_query >> customer_research) 

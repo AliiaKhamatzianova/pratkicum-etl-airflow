@@ -15,3 +15,6 @@ class ShopAPIRepositoryFake(ShopAPIRepository):
 
     def save_activity_logs(self, activity_logs: list[UserActivityModel]):
         self.activity_logs.extend(activity_logs) 
+
+    def save_customer_research(self, research: list[CustomerResearchModel]):
+        self.customer_research.extend(research) 

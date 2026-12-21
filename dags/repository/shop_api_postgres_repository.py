@@ -72,6 +72,24 @@ class ShopAPIPostgresRepository(ShopAPIRepository):
                                                     %(quantity)s)
                                                     """, model.model_dump())
 
+    def save_customer_research(self, research: list[CustomerResearchModel]):
+        with psycopg.connect(
+                **self.conn_info
+        ) as conn:
+            with conn.cursor() as cur:
+                for model in research:
+                    cur.execute("""INSERT INTO raw.customer_research(date_id, 
+                                                                       category_id, 
+                                                                       geo_id, 
+                                                                       sales_qty, 
+                                                                       sales_amt)
+                                            VALUES (%(date_id)s,
+                                                    %(category_id)s,
+                                                    %(geo_id)s, 
+                                                    %(sales_qty)s, 
+                                                    %(sales_amt)s)
+                                                    """, model.model_dump())
+
 
     def execute_postgres_query(self, **kwargs):
         query = kwargs['query']

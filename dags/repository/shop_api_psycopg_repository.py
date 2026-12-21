@@ -13,3 +13,7 @@ class ShopAPIRepository(ABC):
     @abstractmethod
     def save_activity_logs(self, activity_logs: list[UserActivityModel]):
         raise NotImplementedError
+
+    @abstractmethod
+    def save_customer_research(self, research: list[CustomerResearchModel]):
+        raise NotImplementedError 
