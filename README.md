@@ -9,7 +9,6 @@
 4. **CDM**: Core Data Model (Схема "Звезда"): измерения (`d_city`, `d_customer`, `d_item`) и факты (`f_order`, `f_activity`, `f_customer_research`).
 5. **REP**: Витрина данных (`market_share_report`) для бизнес-аналитики.
 
-```mermaid
 graph LR
     API[Shop API] -->|HTTP| RAW[(RAW Layer)]
     RAW -->|Deduplication| ODS[(ODS Layer)]
