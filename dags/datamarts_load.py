@@ -7,7 +7,7 @@ from airflow.sensors.external_task_sensor import ExternalTaskSensor
 from data_models.api_pipeline_config import pipeline_config
 from data_models.dag_default_args import default_args
 from datasets.datasets import (activity_log_dataset, customer_dataset,
-                               order_log_dataset)
+                               order_log_dataset, customer_research_dataset)
 
 with DAG('datamarts_load',
          default_args=default_args,
