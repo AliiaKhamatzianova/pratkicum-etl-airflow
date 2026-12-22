@@ -77,8 +77,8 @@ with DAG('datamarts_load',
     delete_from_customer_research_ods = SQLExecuteQueryOperator(
         task_id='delete_from_customer_research_ods',
         conn_id=pipeline_config['db_connection'],
-        sql="""DELETE FROM ods.customer_reserch
-               WHERE date_time::date='{{ ds }}'"""
+        sql="""DELETE FROM ods.customer_research
+               WHERE date_id::date='{{ ds }}'"""
     )
  
     load_customer_research_ods = SQLExecuteQueryOperator(
