@@ -181,7 +181,7 @@ def prepare_market_share(test_repo, test_date):
         'd_customer_3.sql',
         'd_item.sql',
         'd_city.sql',
-        'customer_research.sql',
+        'f_customer_research.sql',
         'f_order.sql',
         'market_share.sql'
     ])

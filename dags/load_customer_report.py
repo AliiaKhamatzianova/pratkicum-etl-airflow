@@ -11,7 +11,7 @@ from datasets.datasets import (activity_log_dataset, customer_dataset,
 # в параметрах DAG нужно прописать недостающее
 with DAG('load_customer_report_dag',
          default_args=default_args,
-         start_date=datetime(2024, 9, 1),
+         start_date=datetime(2024, 6, 1),
          schedule_interval=[order_log_dataset, activity_log_dataset, customer_dataset],
          max_active_runs=1) as dag:
     start_task = EmptyOperator(task_id='start_task')
